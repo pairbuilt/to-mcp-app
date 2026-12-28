@@ -43,7 +43,7 @@ to-mcp-app is that glue, built on the official [`@modelcontextprotocol/ext-apps`
 npm install to-mcp-app @modelcontextprotocol/ext-apps @modelcontextprotocol/server zod
 ```
 
-Requires Node 22+, React 18.3+ or 19, Vite 6+, and version 2 of the MCP server SDK. ESM only.
+Requires Node 22+, React 18.3+ or 19, Vite 6.1+, and version 2 of the MCP server SDK. ESM only.
 
 ## Quick start
 
