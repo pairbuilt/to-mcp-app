@@ -1,4 +1,4 @@
-// mcpApps(): builds every `*.app.tsx` into one self-contained View and writes the manifest.
+// mcpApps(): builds every app config into one self-contained View and writes the manifest.
 // App configs are loaded in Node to read their config, then each is built for the browser
 // in its own build with the user's own plugins, aliases and CSS pipeline (ADR 0004, 0005).
 import { existsSync } from "node:fs";
@@ -47,7 +47,7 @@ const runtimeFile = (path: string) =>
   [".js", ".ts", ".tsx"]
     .map((ext) => fileURLToPath(new URL(`${path}${ext}`, import.meta.url)))
     .find((file) => existsSync(file));
-const RUNTIME = runtimeFile("../app/app.client");
+const RUNTIMES = { react: runtimeFile("../app/app.client"), svelte: runtimeFile("../app/svelte/app.client") };
 const BRIDGE = runtimeFile("../bridge/bridge.client");
 
 export function mcpApps(options: McpAppsOptions): Plugin {
@@ -96,7 +96,7 @@ async function buildApps(options: McpAppsOptions, config: ResolvedConfig, base: 
   const views: { app: AppDefinition; entry: ManifestApp; html: string }[] = [];
   for (const { file, app } of apps) {
     const entry = manifestEntryOf(app, rel(root, file));
-    views.push({ app, entry, html: await buildView(file, entry, root, base) });
+    views.push({ app, entry, html: await buildView(file, entry, RUNTIMES[app.framework ?? "react"], root, base) });
   }
 
   await mkdir(outDir, { recursive: true });
@@ -186,7 +186,8 @@ const stylesAsEmpty: Plugin = {
 async function loadApp(file: string, root: string, base: InlineConfig): Promise<AppDefinition> {
   let loaded: { default?: unknown };
   try {
-    const config = mergeConfig(base, { plugins: [stylesAsEmpty] });
+    // First, so a component's own styles (Svelte's `<style>`) are empty too: its plugin would resolve them itself.
+    const config = mergeConfig({ plugins: [stylesAsEmpty] }, base);
     loaded = await nested(() => runnerImport<{ default?: unknown }>(file, config)).then((r) => r.module);
   } catch (error) {
     const message = (error as Error).message;
@@ -206,8 +207,14 @@ async function loadApp(file: string, root: string, base: InlineConfig): Promise<
   return loaded.default;
 }
 
-async function buildView(file: string, app: ManifestApp, root: string, base: InlineConfig): Promise<string> {
-  if (!RUNTIME || !BRIDGE) throw new Error(`${NAME}: the View runtime is missing from the installed package.`);
+async function buildView(
+  file: string,
+  app: ManifestApp,
+  runtime: string | undefined,
+  root: string,
+  base: InlineConfig,
+): Promise<string> {
+  if (!runtime || !BRIDGE) throw new Error(`${NAME}: the View runtime is missing from the installed package.`);
   const { name } = app;
   const bridged = app.routes.length > 0;
   // Real files under node_modules/.to-mcp-app, like Vite's own cache, so every plugin sees ordinary paths.
@@ -227,7 +234,7 @@ async function buildView(file: string, app: ManifestApp, root: string, base: Inl
   await writeFile(
     entry,
     (bridged ? 'import { bridge } from "./bridge.ts";\n' : "") +
-      `import { mountApp } from ${JSON.stringify(normalizePath(RUNTIME))};\n` +
+      `import { mountApp } from ${JSON.stringify(normalizePath(runtime))};\n` +
       `import app from ${JSON.stringify(normalizePath(file))};\n` +
       `mountApp(app${bridged ? ", bridge" : ""});\n`,
   );

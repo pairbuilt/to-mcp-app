@@ -17,6 +17,43 @@
   "linter": { "rules": { "recommended": true, "suspicious": { "noSkippedTests": "error" } } },
   "overrides": [
     {
+      "includes": ["src/app/svelte/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "react",
+                      "react/**",
+                      "react-dom",
+                      "react-dom/**",
+                      "../app.client.js",
+                      "../define.client.js",
+                      "../host.client.js"
+                    ],
+                    "message": "The Svelte layer never imports React or the React layer, types included (ADR 0017)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/*.svelte"],
+      "linter": {
+        "rules": {
+          "correctness": { "noUnusedVariables": "off", "noUnusedImports": "off" },
+          "style": { "useConst": "off" }
+        }
+      }
+    },
+    {
       "includes": ["site/**/*.css"],
       "linter": {
         "rules": { "style": { "noDescendingSpecificity": "off" }, "complexity": { "noImportantStyles": "off" } }

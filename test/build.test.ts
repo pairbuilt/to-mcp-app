@@ -1,6 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Plugin } from "vite";
 import { describe, expect, it } from "vitest";
 import { buildFixture } from "./build-fixture.js";
 
@@ -165,5 +166,32 @@ describe("mcpApps build", () => {
 
   it("fails the build when a file does not export an app", async () => {
     await expect(buildFixture("not-an-app")).rejects.toThrow(/plain\.app\.tsx must export default toMcpApp/);
+  });
+
+  it("gives each app the runtime of its own framework", async () => {
+    const outDir = await buildFixture("svelte-and-react");
+    const [fromReact, fromSvelte] = await Promise.all(
+      ["from_react", "from_svelte"].map((name) => readFile(join(outDir, `${name}.html`), "utf8")),
+    );
+    const REACT = /react\.(transitional\.)?element/;
+    const SVELTE = /svelte\.dev\/e\//;
+    expect([REACT.test(fromReact ?? ""), SVELTE.test(fromReact ?? "")]).toEqual([true, false]);
+    expect([REACT.test(fromSvelte ?? ""), SVELTE.test(fromSvelte ?? "")]).toEqual([false, true]);
+  });
+
+  it("reads app configs in Node without the styles a plugin resolves itself, as the Svelte plugin does", async () => {
+    const loaded: string[] = [];
+    const ownsStyles: Plugin = {
+      name: "owns-styles",
+      enforce: "pre",
+      resolveId: (id) => (id.endsWith("greeting.css") ? "\0own.css" : undefined),
+      load(id) {
+        if (id !== "\0own.css") return undefined;
+        loaded.push(this.environment.name);
+        return "h1 { color: red }";
+      },
+    };
+    await buildFixture("basic", undefined, { plugins: [ownsStyles] });
+    expect(loaded).toEqual(["client"]);
   });
 });
