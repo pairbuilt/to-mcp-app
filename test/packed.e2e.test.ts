@@ -79,7 +79,10 @@ beforeAll(async () => {
       'import { mcpApps } from "to-mcp-app/vite";\n' +
       'export default { plugins: [svelte(), mcpApps({ apps: "src/*.app.ts", outDir: "mcp" })] };\n',
   );
-  await cp(join(root, "test/fixtures/svelte"), join(project, "src"), { recursive: true });
+  await cp(join(root, "test/fixtures/svelte"), join(project, "src"), {
+    recursive: true,
+    filter: (path) => !path.endsWith("node_modules"), // earlier builds' cache
+  });
   const app = join(project, "src/greeting.app.ts");
   await writeFile(app, (await readFile(app, "utf8")).replace("../../../src/svelte.js", "to-mcp-app/svelte"));
 
