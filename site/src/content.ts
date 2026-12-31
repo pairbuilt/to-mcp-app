@@ -109,7 +109,7 @@ export const FAQ = [
   },
   {
     q: "What do I need to run it?",
-    a: "React 18.3 or 19, Node 22 or later, Vite 6 or later for the build, and version 2 of the MCP server SDK.",
+    a: "React 18.3 or 19, Node 22 or later, Vite 6.1 or later for the build, and version 2 of the MCP server SDK.",
   },
   {
     q: "My app uses Next.js. Can I still use it?",
