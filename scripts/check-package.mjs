@@ -12,7 +12,7 @@ for (const [subpath, target] of Object.entries(pkg.exports)) {
   }
 }
 
-for (const entry of ["to-mcp-app", "to-mcp-app/server", "to-mcp-app/vite"]) {
+for (const entry of ["to-mcp-app", "to-mcp-app/svelte", "to-mcp-app/server", "to-mcp-app/vite"]) {
   try {
     const mod = await import(entry);
     if (!Object.keys(mod).length) problems.push(`${entry}: exports nothing`);

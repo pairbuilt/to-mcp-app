@@ -15,7 +15,7 @@ to-mcp-app runs existing React components as MCP Apps, unchanged. Use the words 
 - A View feature ships for React and Svelte 5, or its issue says why not (ADR 0017). Until the Svelte View exists, its issue names the Svelte slice that will add it.
 - Tests first for logic (props mapping, bridge request and response handling, route matching), then the code.
 - Reach for a maintained library before writing anything complex, and pin 0.x libraries exactly.
-- Keep the three entry points apart: browser code never imports server or Vite code, and server code never imports React.
+- Keep the four entry points apart: browser code never imports server or Vite code, server code never imports React or Svelte, and `to-mcp-app` and `to-mcp-app/svelte` never load each other's framework.
 
 ## Running checks
 
