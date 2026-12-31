@@ -106,6 +106,8 @@ export type AppDefinition<P = any, D = any, Input = Record<string, unknown>, Com
   readonly component: Component;
   // biome-ignore lint/suspicious/noExplicitAny: any set of action names.
   readonly config: AppConfig<P, D, any, ZodObject, Wrapper>;
+  /** Which runtime the build gives the View; React when absent. */
+  readonly framework?: "svelte";
 };
 
 declare const INPUT: unique symbol;
@@ -120,6 +122,7 @@ export type OpenArgs<App extends AppDefinition<any, any, any>> = NonNullable<App
 export function defineApp<P, D, A extends string, I extends ZodObject, Component, Wrapper>(
   component: Component,
   config: AppConfig<P, D, A, I, Wrapper>,
+  framework?: AppDefinition["framework"],
 ): AppDefinition<P, D, ZodInput<I>, Component, Wrapper> {
   if (!APP_NAME.test(config.name)) {
     throw new Error(`to-mcp-app: app name "${config.name}" must be snake_case, like "order_list".`);
@@ -152,7 +155,7 @@ export function defineApp<P, D, A extends string, I extends ZodObject, Component
       );
     }
   }
-  return { [APP]: true, component, config };
+  return { [APP]: true, component, config, ...(framework ? { framework } : {}) };
 }
 
 export function isAppDefinition(value: unknown): value is AppDefinition {
