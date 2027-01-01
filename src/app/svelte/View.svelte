@@ -3,6 +3,7 @@
 import { createSubscriber } from "svelte/reactivity";
 import type { View } from "../view.client.js";
 import type { AppDefinition } from "./define.client.js";
+import { provideHost } from "./host.client.js";
 
 const { app, view }: { app: AppDefinition; view: View } = $props();
 
@@ -11,6 +12,11 @@ const state = $derived.by(() => {
   subscribe();
   return view.state();
 });
+provideHost(() => {
+  const now = view.state(); // not `state`: the host never changes, so nothing that reads it should rerun
+  return now?.status === "open" ? now.host : null;
+});
+
 const Component = $derived(app.component);
 const Wrapper = $derived(app.config.wrapper);
 </script>
