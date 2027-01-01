@@ -28,6 +28,7 @@ to-mcp-app runs existing React components as MCP Apps, unchanged. Use the words 
 allow-paths: src/bridge/**
 ```
 
+- The View suites listed in `vitest.e2e.config.ts` run for React and for Svelte: give a new React fixture there a `svelte-` twin.
 - `pnpm e2e` drives Playwright's Chromium. Where that browser can't be installed, set `E2E_BROWSER_CHANNEL` to an installed one (for example `msedge`).
 
 ## Security invariants
