@@ -14,6 +14,11 @@ it("renders a Svelte component with props from the open tool's data, inside its 
   expect(await view.getByText("Locale: en-IN").count()).toBe(1);
 });
 
+it("gives the wrapper the host too", async () => {
+  const { view } = await openApp(host, "svelte", "greeting", { name: "Ada" });
+  await view.getByText("Theme: light").waitFor({ timeout: 10_000 });
+});
+
 it("keeps the component's own state and styles", async () => {
   const { view } = await openApp(host, "svelte", "greeting", { name: "Ada" });
   await view.getByRole("button", { name: "Waved 0 times" }).click();
