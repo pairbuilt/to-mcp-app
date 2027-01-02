@@ -1,5 +1,11 @@
 # to-mcp-app
 
+## 0.3.1
+
+### Patch Changes
+
+- [#69](https://github.com/pairbuilt/to-mcp-app/pull/69) [`f6611cb`](https://github.com/pairbuilt/to-mcp-app/commit/f6611cb4f2a287355afdf35c9864dd065bc5610c) Thanks [@ITZSHOAIB](https://github.com/ITZSHOAIB)! - Require Vite 6.1 or later. The peer range allowed 6.0, where the plugin failed to load: it uses `runnerImport`, which Vite added in 6.1.
+
 ## 0.3.0
 
 ### Minor Changes
