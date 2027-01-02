@@ -17,6 +17,7 @@ const USED = [
   "@modelcontextprotocol/ext-apps",
   "@modelcontextprotocol/server",
   "@sveltejs/vite-plugin-svelte",
+  "@types/node", // useHost() brings in the MCP client SDK's types, which use Buffer
   "svelte",
   "svelte-check",
   "typescript",
@@ -60,7 +61,7 @@ beforeAll(async () => {
         module: "ESNext",
         moduleResolution: "bundler",
         lib: ["ES2023", "DOM", "DOM.Iterable"],
-        types: [],
+        types: ["node"],
         strict: true,
         skipLibCheck: false,
         verbatimModuleSyntax: true,
@@ -79,12 +80,17 @@ beforeAll(async () => {
       'import { mcpApps } from "to-mcp-app/vite";\n' +
       'export default { plugins: [svelte(), mcpApps({ apps: "src/*.app.ts", outDir: "mcp" })] };\n',
   );
-  await cp(join(root, "test/fixtures/svelte"), join(project, "src"), {
-    recursive: true,
-    filter: (path) => !path.endsWith("node_modules"), // earlier builds' cache
-  });
-  const app = join(project, "src/greeting.app.ts");
-  await writeFile(app, (await readFile(app, "utf8")).replace("../../../src/svelte.js", "to-mcp-app/svelte"));
+  // Together they use all of `to-mcp-app/svelte`.
+  for (const fixture of ["svelte", "svelte-host", "svelte-outcomes"]) {
+    await cp(join(root, "test/fixtures", fixture), join(project, "src"), {
+      recursive: true,
+      filter: (path) => !path.endsWith("node_modules"), // earlier builds' cache
+    });
+  }
+  for (const name of await readdir(join(project, "src"))) {
+    const file = join(project, "src", name);
+    await writeFile(file, (await readFile(file, "utf8")).replace("../../../src/svelte.js", "to-mcp-app/svelte"));
+  }
 
   await pnpm(project, "install", "--ignore-workspace", "--prefer-offline");
   host = await startHost();
@@ -109,10 +115,19 @@ it("type-checks with library checks on, and emits declarations", async () => {
 
 it("builds a View that opens in the host", async () => {
   await pnpm(project, "exec", "vite", "build");
-  const server = new McpServer({ name: "packed", version: "0.0.0" });
-  const open = () => ({ text: "Opened greeting.", data: { name: "Ada" } });
-  registerApps(server, { dir: join(project, "mcp"), apps: { greeting: { open } } });
-  const { view } = await openServer(host, server, "greeting");
+  const openPacked = (app: string) => {
+    const server = new McpServer({ name: "packed", version: "0.0.0" });
+    const open = () => ({ text: "Opened.", data: { name: "Ada" } });
+    registerApps(server, {
+      dir: join(project, "mcp"),
+      apps: { greeting: { open }, panel: { open }, form: { open, actions: { onSave: () => ({}) } } },
+    });
+    return openServer(host, server, app);
+  };
+  const { view } = await openPacked("greeting");
   await view.getByRole("heading", { name: "Hello, Ada" }).waitFor({ timeout: 10_000 });
   expect(await view.getByText("Locale: en-IN").count()).toBe(1);
+
+  const panel = await openPacked("panel");
+  await panel.view.getByText("light en-GB inline 8").waitFor({ timeout: 10_000 });
 });

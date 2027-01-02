@@ -9,8 +9,16 @@ import { InMemoryTransport, McpServer } from "@modelcontextprotocol/server";
 import { type Browser, chromium, type FrameLocator, type Page } from "playwright";
 import { build } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
+import { inject } from "vitest";
 import { type AppHandlers, type Forward, registerApps } from "../../src/server.js";
 import { buildFixture } from "../build-fixture.js";
+
+declare module "vitest" {
+  interface ProvidedContext {
+    /** Put before a fixture's name to get the same one in another framework; see `vitest.e2e.config.ts`. */
+    twin: string;
+  }
+}
 
 export type Host = { open(): Promise<Page>; serve(html: string): string; close(): Promise<void> };
 
@@ -72,7 +80,7 @@ export async function openApp(
   forward?: Forward,
   { srcdoc = false }: { srcdoc?: boolean } = {},
 ): Promise<{ page: Page; view: FrameLocator }> {
-  const dir = await buildFixture(fixture);
+  const dir = await buildFixture(inject("twin") + fixture);
   const server = new McpServer({ name: "e2e", version: "0.0.0" });
   registerApps(server, {
     dir,
